@@ -11,9 +11,14 @@ permissions:
 
 jobs:
   build:
-    uses: GoodFoodCorp/ci-template/.github/workflows/build-deploy.yml@v1
+    uses: GoodFoodCorp/ci-template/.github/workflows/build-deploy.yml@feat/quality
     with:
       publish: false
       app_name: "analytics-service"
       test_image: "python:3.12"
-      test_command: "pip install -r requirements-dev.txt && pytest"
+      test_command: "pip install -r requirements-dev.txt && pytest --cov=app --cov-report=xml"
+      lint_command: "pip install -r requirements-dev.txt && ruff check . && ruff format --check ."
+      sonar: true
+      sonar_args: "-Dsonar.sources=app -Dsonar.tests=tests -Dsonar.python.coverage.reportPaths=coverage.xml"
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
