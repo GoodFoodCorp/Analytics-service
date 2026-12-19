@@ -128,3 +128,45 @@ async def test_a_fresh_snapshot_short_circuits_the_upstream_calls():
     snapshots.serve_cached = True
     await use_cases.network_overview(admin, 30)
     assert len(orders.calls) == 2, "the cached snapshot should avoid a second fan-out"
+
+
+@pytest.mark.asyncio
+async def test_manager_result_is_saved_then_served_from_the_snapshot():
+    use_cases, orders, snapshots = setup()
+    first = await use_cases.restaurant_overview(manager_a, 30)
+    assert snapshots.saved[f"restaurant:{RESTO_A}"] is first
+
+    snapshots.serve_cached = True
+    second = await use_cases.restaurant_overview(manager_a, 30)
+
+    assert second is first
+    assert orders.calls == [RESTO_A]
+
+
+@pytest.mark.asyncio
+async def test_manager_without_restaurant_is_refused():
+    use_cases, _, _ = setup()
+    orphan = Actor(user_id="m", tenant_id="", role_slugs=("manager",), token="t")
+    await expect_error(use_cases.restaurant_overview(orphan, 30), ErrorCode.FORBIDDEN)
+
+
+@pytest.mark.asyncio
+async def test_manager_may_name_their_own_restaurant():
+    use_cases, orders, _ = setup()
+    metrics = await use_cases.restaurant_overview(manager_a, 30, RESTO_A)
+    assert metrics.restaurant_id == RESTO_A
+    assert orders.calls == [RESTO_A]
+
+
+@pytest.mark.asyncio
+async def test_network_overview_with_no_restaurant_is_empty():
+    class NoRestaurants:
+        async def list_restaurants(self, token: str) -> dict[str, str]:
+            return {}
+
+    orders, snapshots = FakeOrders(), FakeSnapshots()
+    metrics = await UseCases(orders, NoRestaurants(), snapshots).network_overview(admin, 30)
+
+    assert orders.calls == []
+    assert metrics.orders_count == 0
+    assert metrics.revenue_cents == 0
