@@ -59,3 +59,18 @@ async def test_a_refused_service_key_is_an_upstream_failure(monkeypatch):
     )
     with pytest.raises(DomainError):
         await OrderClient("http://order", "wrong").list_by_restaurant("r1")
+
+
+@pytest.mark.asyncio
+async def test_a_network_error_is_an_upstream_failure(monkeypatch):
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("boom")
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        orders_module.httpx,
+        "AsyncClient",
+        lambda *a, **k: real_client(*a, transport=httpx.MockTransport(handler), **k),
+    )
+    with pytest.raises(DomainError, match="unreachable"):
+        await OrderClient("http://order", "svc").list_by_restaurant("r1")
