@@ -74,8 +74,10 @@ def create_app() -> FastAPI:
             cache_ttl_seconds=settings.cache_ttl_seconds,
         )
         logger.info("analytics-service started on port %s", settings.port)
-        yield
-        await pool.close()
+        try:
+            yield
+        finally:
+            await pool.close()
 
     app = FastAPI(
         title="Analytics Service API",
