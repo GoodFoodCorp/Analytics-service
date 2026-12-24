@@ -1,0 +1,30 @@
+name: CI prod analytics-service
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: GoodFoodCorp/ci-template/.github/workflows/build-deploy.yml@v1
+    with:
+      # Prod : image construite, tag publié dans envs/prod après approbation, rien n'est déployé.
+      # L'analyse Sonar de main est faite par sonar-main.yml.
+      environment: "prod"
+      app_name: "analytics-service"
+      test_image: "python:3.12"
+      test_command: "pip install -r requirements-dev.txt && pytest --cov=app --cov-report=xml"
+      lint_command: "pip install -r requirements-dev.txt && ruff check . && ruff format --check ."
+      integration_command: "pip install -r requirements-dev.txt && pytest -m integration -v"
+      sonar: false
+    secrets:
+      REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+      REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+      ORG_PIPELINE_TOKEN: ${{ secrets.ORG_PIPELINE_TOKEN }}
+      KUBE_CONFIG_B64: ${{ secrets.KUBE_CONFIG_B64 }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
