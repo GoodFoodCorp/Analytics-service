@@ -38,7 +38,9 @@ class UseCases:
             raise DomainError.forbidden("only head office can read network analytics")
         period_days = _validate_period(period_days)
 
-        cached = await self._snapshots.get_fresh("network", self._cache_ttl_seconds)
+        # The period is part of the key: each one has its own figures.
+        scope_key = f"network:{period_days}"
+        cached = await self._snapshots.get_fresh(scope_key, self._cache_ttl_seconds)
         if cached is not None:
             return cached
 
@@ -46,7 +48,7 @@ class UseCases:
         orders = await self._collect_orders(list(names))
 
         computed = domain.compute(orders, period_days, _now(), restaurant_names=names)
-        await self._snapshots.save("network", computed)
+        await self._snapshots.save(scope_key, computed)
         return computed
 
     async def restaurant_overview(self, actor: Actor, period_days: int, restaurant_id: str | None = None) -> Metrics:
@@ -55,7 +57,7 @@ class UseCases:
         period_days = _validate_period(period_days)
         target = self._resolve_restaurant(actor, restaurant_id)
 
-        scope_key = f"restaurant:{target}"
+        scope_key = f"restaurant:{target}:{period_days}"
         cached = await self._snapshots.get_fresh(scope_key, self._cache_ttl_seconds)
         if cached is not None:
             return cached
