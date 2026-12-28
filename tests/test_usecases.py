@@ -134,13 +134,25 @@ async def test_a_fresh_snapshot_short_circuits_the_upstream_calls():
 async def test_manager_result_is_saved_then_served_from_the_snapshot():
     use_cases, orders, snapshots = setup()
     first = await use_cases.restaurant_overview(manager_a, 30)
-    assert snapshots.saved[f"restaurant:{RESTO_A}"] is first
+    assert snapshots.saved[f"restaurant:{RESTO_A}:30"] is first
 
     snapshots.serve_cached = True
     second = await use_cases.restaurant_overview(manager_a, 30)
 
     assert second is first
     assert orders.calls == [RESTO_A]
+
+
+@pytest.mark.asyncio
+async def test_changing_the_period_does_not_serve_the_other_periods_snapshot():
+    use_cases, _, snapshots = setup()
+    snapshots.serve_cached = True
+
+    for days in (30, 90):
+        network = await use_cases.network_overview(admin, days)
+        restaurant = await use_cases.restaurant_overview(manager_a, days)
+
+        assert (network.period_days, restaurant.period_days) == (days, days)
 
 
 @pytest.mark.asyncio

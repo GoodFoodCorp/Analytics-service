@@ -149,7 +149,7 @@ def test_second_request_is_served_from_the_postgres_snapshot(client, upstream, s
     calls_after_first = len(upstream.order_calls())
     second = client.get("/api/analytics/restaurant", headers=bearer(**MANAGER_R1))
 
-    assert snapshot_scopes(schema_name) == ["restaurant:r1"]
+    assert snapshot_scopes(schema_name) == ["restaurant:r1:30"]
     assert second.json() == first.json()
     assert len(upstream.order_calls()) == calls_after_first
 
